@@ -1,9 +1,10 @@
 # Deploy ke Railway
 
-Railway otomatis mendeteksi proyek ini sebagai aplikasi Laravel (Railpack) dan
-menjalankan PHP 8.3 sesuai `composer.json`. Saat container start, Railpack
-menjalankan `php artisan migrate --force`, `php artisan storage:link`, dan
-`php artisan optimize`.
+Railway otomatis mendeteksi proyek ini sebagai aplikasi Laravel (Railpack).
+Versi PHP dikunci ke **8.3** lewat `railpack.json` (`packages.php`) karena
+Railpack bawaan dapat memilih PHP terbaru (8.6) yang belum didukung Laravel 10.
+Saat container start, Railpack menjalankan `php artisan migrate --force`,
+`php artisan storage:link`, dan `php artisan optimize`.
 
 ## 1. Siapkan layanan
 
