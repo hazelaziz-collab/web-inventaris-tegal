@@ -122,6 +122,13 @@ FILESYSTEM_DISK=public
 
 ---
 
+## Deploy ke Railway
+
+Panduan lengkap variabel environment, database MySQL, dan pembuatan akun admin
+produksi ada di [`docs/deploy-railway.md`](docs/deploy-railway.md).
+
+---
+
 ## Alur QR Code
 
 1. Admin menambahkan barang → sistem otomatis membuat **kode barang** (mis. `PC-0005`) dan **QR token** unik.

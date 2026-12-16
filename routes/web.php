@@ -26,6 +26,7 @@ use Illuminate\Support\Facades\Route;
 |--------------------------------------------------------------------------
 */
 
+Route::get('/up', fn () => response('ok', 200))->name('health');
 Route::get('/', [HomeController::class, 'index'])->name('home');
 Route::get('/p/{token}', [HomeController::class, 'publicItem'])->name('public.item');
 Route::post('/p/{token}/lapor', [DamageReportController::class, 'store'])
