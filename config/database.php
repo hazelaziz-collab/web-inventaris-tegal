@@ -46,11 +46,12 @@ return [
         'mysql' => [
             'driver' => 'mysql',
             // Kompatibel dengan variabel bawaan Railway MySQL (DB_URL,
-            // MYSQL_URL, MYSQLHOST, MYSQLPORT, MYSQLDATABASE, MYSQLUSER,
-            // MYSQLPASSWORD) tanpa perlu menyalin ulang ke DB_*.
-            'url' => env('DB_URL', env('DATABASE_URL', env('MYSQL_URL'))),
-            'host' => env('DB_HOST', env('MYSQLHOST', '127.0.0.1')),
-            'port' => env('DB_PORT', env('MYSQLPORT', '3306')),
+            // MYSQL_URL, MYSQL_PUBLIC_URL, MYSQLHOST, MYSQLPORT,
+            // MYSQLDATABASE, MYSQLUSER, MYSQLPASSWORD) tanpa perlu menyalin
+            // ulang ke DB_*.
+            'url' => env('DB_URL', env('MYSQL_PUBLIC_URL', env('DATABASE_URL', env('MYSQL_URL')))),
+            'host' => env('DB_HOST', env('MYSQLHOST', env('MYSQL_PUBLIC_HOST', '127.0.0.1'))),
+            'port' => env('DB_PORT', env('MYSQLPORT', env('MYSQL_PUBLIC_PORT', '3306'))),
             'database' => env('DB_DATABASE', env('MYSQLDATABASE', 'forge')),
             'username' => env('DB_USERNAME', env('MYSQLUSER', 'forge')),
             'password' => env('DB_PASSWORD', env('MYSQLPASSWORD', '')),

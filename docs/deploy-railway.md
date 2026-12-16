@@ -42,8 +42,18 @@ didukung Laravel 10. Saat container start, Railpack menjalankan
    ```
 
    `config/database.php` juga sudah membaca variabel bawaan Railway
-   (`MYSQL_URL`, `MYSQLHOST`, `MYSQLPORT`, `MYSQLDATABASE`, `MYSQLUSER`,
-   `MYSQLPASSWORD`, `DB_URL`, `DATABASE_URL`) bila `DB_*` tidak diisi.
+   (`MYSQL_URL`, `MYSQL_PUBLIC_URL`, `MYSQLHOST`, `MYSQLPORT`,
+   `MYSQLDATABASE`, `MYSQLUSER`, `MYSQLPASSWORD`, `DB_URL`, `DATABASE_URL`)
+   bila `DB_*` tidak diisi.
+
+   **Jika muncul `SQLSTATE[HY000] [2002] Connection refused` padahal database
+   `railway` sudah terbaca:** jaringan internal `*.railway.internal` kadang
+   bermasalah untuk PDO MySQL (IPv6). Aktifkan **Public Networking / TCP Proxy**
+   di service MySQL (Settings → Networking), lalu gunakan URL publik:
+   ```env
+   DB_URL=${{MySQL.MYSQL_PUBLIC_URL}}
+   ```
+   (sesuaikan `MySQL` dengan nama service database).
 
 4. Buka **Settings → Networking → Generate Domain**, lalu isi `APP_URL` dengan
    domain HTTPS tersebut dan redeploy.
