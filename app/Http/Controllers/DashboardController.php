@@ -2,41 +2,33 @@
 
 namespace App\Http\Controllers;
 
+use App\Enums\ItemStatus;
 use App\Models\Category;
+use App\Models\DamageReport;
 use App\Models\Item;
 use App\Models\ItemMovement;
 use App\Models\Location;
-use App\Models\User;
+use App\Services\InventoryStats;
 use Illuminate\Http\Request;
 use Illuminate\View\View;
 
 class DashboardController extends Controller
 {
-    public function index(Request $request): View
+    public function index(Request $request, InventoryStats $stats): View
     {
         $user = $request->user();
+        $ringkasanInventaris = $stats->get();
 
-        $totalItems = Item::count();
-        $totalValue = Item::sum('harga');
-
-        $kondisi = Item::selectRaw('kondisi, count(*) as total')
-            ->groupBy('kondisi')
-            ->pluck('total', 'kondisi');
-
-        $status = Item::selectRaw('status, count(*) as total')
-            ->groupBy('status')
-            ->pluck('total', 'status');
+        $totalItems = $ringkasanInventaris['items'];
+        $totalValue = $ringkasanInventaris['value'];
+        $kondisi = $ringkasanInventaris['kondisi'];
+        $status = $ringkasanInventaris['status'];
+        $perTahun = collect($ringkasanInventaris['tahun']);
 
         $perKategori = Category::withCount('items')
             ->orderByDesc('items_count')
             ->take(6)
             ->get();
-
-        $perTahun = Item::selectRaw('tahun_pengadaan, count(*) as total')
-            ->whereNotNull('tahun_pengadaan')
-            ->groupBy('tahun_pengadaan')
-            ->orderBy('tahun_pengadaan')
-            ->pluck('total', 'tahun_pengadaan');
 
         $perLokasi = Location::withCount('items')
             ->orderByDesc('items_count')
@@ -63,18 +55,30 @@ class DashboardController extends Controller
             ->take(5)
             ->get();
 
+        $pinjamanTerlambat = ItemMovement::with(['item.location', 'user'])
+            ->where('tipe', 'pinjam')
+            ->whereNotNull('jatuh_tempo')
+            ->whereDate('jatuh_tempo', '<', today())
+            ->whereHas('item', fn ($query) => $query->where('status', 'dipinjam'))
+            ->orderBy('jatuh_tempo');
+
+        $jumlahTerlambat = (clone $pinjamanTerlambat)->count();
+        $terlambat = $pinjamanTerlambat->take(5)->get();
+
         $ringkasan = [
             'items' => $totalItems,
             'value' => $totalValue,
             'baik' => (int) ($kondisi['baik'] ?? 0),
             'perlu_perhatian' => (int) (($kondisi['rusak_ringan'] ?? 0) + ($kondisi['rusak_berat'] ?? 0)),
-            'kategori' => Category::count(),
-            'lokasi' => Location::count(),
-            'pengguna' => User::count(),
+            'kategori' => $ringkasanInventaris['categories'],
+            'lokasi' => $ringkasanInventaris['locations'],
+            'pengguna' => $ringkasanInventaris['users'],
             'dipinjam' => (int) ($status['dipinjam'] ?? 0),
             'maintenance' => (int) ($status['maintenance'] ?? 0),
             'tidak_aktif' => (int) ($status['tidak_aktif'] ?? 0),
             'aktif' => (int) ($status['aktif'] ?? 0),
+            'terlambat' => $jumlahTerlambat,
+            'laporan_baru' => $user->isAdmin() ? DamageReport::where('status', 'baru')->count() : 0,
         ];
 
         $chart = [
@@ -86,9 +90,21 @@ class DashboardController extends Controller
                 (int) ($kondisi['rusak_ringan'] ?? 0),
                 (int) ($kondisi['rusak_berat'] ?? 0),
             ],
+            'status_keys' => array_keys(ItemStatus::options()),
+            'status_labels' => array_values(ItemStatus::options()),
+            'status_data' => array_map(fn (string $key) => (int) ($status[$key] ?? 0), array_keys(ItemStatus::options())),
             'tahun_labels' => $perTahun->keys()->map(fn ($t) => (string) $t)->values(),
             'tahun_data' => $perTahun->values(),
         ];
+
+        // Grafik hanya menampilkan enam kategori teratas; sisanya digabung
+        // sebagai "Lainnya" agar jumlah irisan tetap sama dengan total unit.
+        $sisaKategori = max(0, (int) $totalItems - (int) $perKategori->sum('items_count'));
+
+        if ($sisaKategori > 0) {
+            $chart['kategori_labels'] = $chart['kategori_labels']->push('Lainnya');
+            $chart['kategori_data'] = $chart['kategori_data']->push($sisaKategori);
+        }
 
         $isAdmin = $user->isAdmin();
 
@@ -101,6 +117,8 @@ class DashboardController extends Controller
             'itemsTerbaru',
             'aktivitas',
             'perhatian',
+            'terlambat',
+            'sisaKategori',
             'chart'
         ));
     }

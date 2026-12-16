@@ -1,7 +1,8 @@
 @extends('layouts.public')
 
 @section('title', $item->kode_barang.' — '.$item->nama)
-@section('description', 'Data inventaris resmi: '.$item->nama.' ('.$item->kode_barang.') di '.($item->location?->nama ?? 'Kota Tegal').'.')
+@section('description', 'Data inventaris resmi ARTEGA: '.$item->nama.' ('.$item->kode_barang.') di '.($item->location?->nama ?? 'Kabupaten Tegal').'.')
+@section('og_image', $item->photoUrl() ?: asset('images/logo-artega.png'))
 
 @section('content')
     <div style="background:linear-gradient(160deg,#f4f8fe,#eef4fc);padding:1.5rem 0 2.5rem">
@@ -106,18 +107,18 @@
                                 </div>
                                 <div class="info-row">
                                     <span class="label">Penanggung Jawab</span>
-                                    <span class="value">{{ $item->penanggung_jawab ?: '-' }}</span>
+                                    <span class="value">{{ $item->maskedPenanggungJawab() ?? '-' }}</span>
                                 </div>
                             </div>
 
-                            <div class="d-flex flex-wrap align-items-center justify-content-between gap-3 p-3" style="background:#f8fbff;border:1px dashed #cfe0f7;border-radius:14px">
+                            <div class="d-flex flex-wrap align-items-center justify-content-between gap-3 p-3" style="background:#fff8ed;border:1px solid #fed7aa;border-radius:14px">
                                 <div style="font-size:.76rem;color:#64748b;max-width:330px">
-                                    <i class="bi bi-qr-code-scan me-1 text-primary"></i>
-                                    Halaman ini terbuka melalui pemindaian QR resmi pada unit barang. Jangan lepas label QR dari barang.
+                                    <i class="bi bi-tools me-1 text-warning"></i>
+                                    Menemukan kerusakan atau kondisi yang tidak sesuai? Laporkan kepada pengelola aset.
                                 </div>
-                                <div class="qr-frame p-2">
-                                    {!! \SimpleSoftwareIO\QrCode\Facades\QrCode::size(110)->margin(0)->generate(route('public.item', $item->qr_token)) !!}
-                                </div>
+                                <button type="button" class="btn btn-brand" data-bs-toggle="modal" data-bs-target="#laporKerusakanModal">
+                                    <i class="bi bi-exclamation-triangle me-1"></i> Laporkan Kerusakan
+                                </button>
                             </div>
                         </div>
                     </div>
@@ -143,10 +144,12 @@
                                                 <span class="fw-bold" style="font-size:.83rem">
                                                     <i class="bi {{ $mv->tipeIcon() }} me-1 text-muted"></i>{{ $mv->tipeLabel() }}
                                                 </span>
-                                                <span class="text-muted" style="font-size:.73rem">{{ tanggal_id($mv->tanggal, 'd M Y') }}</span>
+                                                <span class="text-muted" style="font-size:.75rem">{{ tanggal_id($mv->tanggal, 'd M Y') }}</span>
                                             </div>
-                                            @if ($mv->keterangan)
-                                                <div class="text-muted mt-1" style="font-size:.77rem;line-height:1.6">{{ $mv->keterangan }}</div>
+                                            @if ($mv->tipe === 'pinjam' && $mv->jatuh_tempo)
+                                                <div class="text-muted mt-1" style="font-size:.75rem">
+                                                    <i class="bi bi-calendar-event me-1"></i>Jatuh tempo {{ tanggal_id($mv->jatuh_tempo, 'd M Y') }}
+                                                </div>
                                             @endif
                                         </div>
                                     @endforeach
@@ -161,7 +164,7 @@
                                     Data pada halaman ini dikelola oleh administrator inventaris. Jika menemukan ketidaksesuaian,
                                     silakan hubungi bagian umum / pengelola aset kantor.
                                 </p>
-                                <div class="d-flex justify-content-between" style="font-size:.72rem;color:#94a3b8">
+                                <div class="d-flex justify-content-between" style="font-size:.75rem;color:#94a3b8">
                                     <span>Terakhir diperbarui</span>
                                     <span>{{ tanggal_id($item->updated_at, 'd M Y H:i') }}</span>
                                 </div>
@@ -175,9 +178,72 @@
                 </div>
             </div>
 
-            <div class="text-center mt-4" style="font-size:.72rem;color:#94a3b8">
-                <i class="bi bi-qr-code me-1"></i> Web Inventaris Tegal · Halaman publik inventaris barang kantor
+            <div class="modal fade auth-modal" id="laporKerusakanModal" tabindex="-1" aria-labelledby="laporKerusakanLabel" aria-hidden="true">
+                <div class="modal-dialog modal-dialog-centered">
+                    <div class="modal-content">
+                        <form method="POST" action="{{ route('public.item.report', $item->qr_token) }}">
+                            @csrf
+                            <div class="modal-header">
+                                <h5 class="modal-title" id="laporKerusakanLabel">Laporkan Kerusakan Barang</h5>
+                                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Tutup"></button>
+                            </div>
+                            <div class="modal-body">
+                                <div class="visually-hidden" aria-hidden="true">
+                                    <label for="laporSitus">Jangan diisi</label>
+                                    <input type="text" name="situs_web" id="laporSitus" tabindex="-1" autocomplete="off">
+                                </div>
+                                <div class="p-3 mb-3" style="background:#f6f9fe;border:1px dashed #d7e4f7;border-radius:12px;font-size:.8rem">
+                                    <div class="fw-bold">{{ $item->nama }}</div>
+                                    <div class="text-muted">{{ $item->kode_barang }} · {{ $item->location?->nama ?? '-' }}</div>
+                                </div>
+                                <div class="mb-3">
+                                    <label class="form-label" for="laporNama">Nama Pelapor <span class="req">*</span></label>
+                                    <input type="text" name="nama_pelapor" id="laporNama" class="form-control"
+                                           value="{{ old('nama_pelapor', auth()->user()?->name) }}" required>
+                                </div>
+                                <div class="mb-3">
+                                    <label class="form-label" for="laporKontak">Kontak (telepon/email)</label>
+                                    <input type="text" name="kontak" id="laporKontak" class="form-control"
+                                           value="{{ old('kontak') }}" placeholder="Opsional, agar admin dapat menghubungi Anda">
+                                </div>
+                                <div>
+                                    <label class="form-label" for="laporDeskripsi">Deskripsi Kerusakan <span class="req">*</span></label>
+                                    <textarea name="deskripsi" id="laporDeskripsi" rows="4" class="form-control"
+                                              placeholder="Contoh: Layar tidak menyala saat dinyalakan." required>{{ old('deskripsi') }}</textarea>
+                                    <div class="form-text">Laporan akan masuk ke antrean administrator inventaris.</div>
+                                </div>
+                            </div>
+                            <div class="modal-footer">
+                                <button type="button" class="btn btn-ghost" data-bs-dismiss="modal">Batal</button>
+                                <button type="submit" class="btn btn-brand">
+                                    <i class="bi bi-send me-1"></i> Kirim Laporan
+                                </button>
+                            </div>
+                        </form>
+                    </div>
+                </div>
+            </div>
+
+            <div class="text-center mt-4" style="font-size:.75rem;color:#94a3b8">
+                <i class="bi bi-qr-code me-1"></i> ARTEGA · Halaman publik inventaris Dinas Kebudayaan dan Pendidikan Kabupaten Tegal
             </div>
         </div>
     </div>
 @endsection
+
+@push('scripts')
+<script>
+    // Buka kembali modal laporan bila validasi gagal agar pesan error terlihat.
+    (function () {
+        const hasError = @json($errors->hasAny(['nama_pelapor', 'kontak', 'deskripsi']));
+
+        if (!hasError) return;
+
+        const modal = document.getElementById('laporKerusakanModal');
+
+        if (modal) {
+            new bootstrap.Modal(modal).show();
+        }
+    })();
+</script>
+@endpush

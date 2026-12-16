@@ -5,6 +5,7 @@ namespace App\Http\Controllers;
 use App\Models\Category;
 use App\Models\Item;
 use App\Models\Location;
+use App\Models\Supplier;
 use Illuminate\Http\Request;
 use Illuminate\View\View;
 
@@ -15,9 +16,9 @@ class ItemController extends Controller
      */
     public function index(Request $request): View
     {
-        $filters = $request->only(['q', 'category_id', 'location_id', 'kondisi', 'status', 'sort', 'direction']);
+        $filters = $request->only(['q', 'category_id', 'location_id', 'supplier_id', 'kondisi', 'status', 'sort', 'direction']);
 
-        $items = Item::with(['category', 'location'])
+        $items = Item::with(['category', 'location', 'supplier'])
             ->filter($filters)
             ->sort($filters['sort'] ?? null, $filters['direction'] ?? null)
             ->paginate(12)
@@ -25,8 +26,9 @@ class ItemController extends Controller
 
         $categories = Category::orderBy('nama')->get();
         $locations = Location::orderBy('nama')->get();
+        $suppliers = Supplier::orderBy('nama')->get();
 
-        return view('items.index', compact('items', 'categories', 'locations', 'filters'));
+        return view('items.index', compact('items', 'categories', 'locations', 'suppliers', 'filters'));
     }
 
     /**

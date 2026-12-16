@@ -9,7 +9,7 @@
     <div class="card-soft mb-3">
         <div class="card-body py-3">
             <form method="GET" action="{{ route('items.index') }}" class="row g-2 align-items-end">
-                <div class="col-12 col-md-4 col-xl-3">
+                <div class="col-12 col-md-4 col-xl-2">
                     <label class="form-label mb-1">Cari barang</label>
                     <div class="input-group">
                         <span class="input-group-text"><i class="bi bi-search"></i></span>
@@ -35,19 +35,28 @@
                     </select>
                 </div>
                 <div class="col-6 col-md-4 col-xl-2">
+                    <label class="form-label mb-1">Supplier</label>
+                    <select name="supplier_id" class="form-select">
+                        <option value="">Semua</option>
+                        @foreach ($suppliers as $supplier)
+                            <option value="{{ $supplier->id }}" @selected(($filters['supplier_id'] ?? null) == $supplier->id)>{{ $supplier->nama }}</option>
+                        @endforeach
+                    </select>
+                </div>
+                <div class="col-6 col-md-4 col-xl-2">
                     <label class="form-label mb-1">Kondisi</label>
                     <select name="kondisi" class="form-select">
                         <option value="">Semua</option>
-                        @foreach (\App\Models\Item::KONDISI as $key => $label)
+                        @foreach (\App\Enums\ItemKondisi::options() as $key => $label)
                             <option value="{{ $key }}" @selected(($filters['kondisi'] ?? null) === $key)>{{ $label }}</option>
                         @endforeach
                     </select>
                 </div>
-                <div class="col-6 col-md-4 col-xl-1">
+                <div class="col-6 col-md-4 col-xl-2">
                     <label class="form-label mb-1">Status</label>
                     <select name="status" class="form-select">
                         <option value="">Semua</option>
-                        @foreach (\App\Models\Item::STATUS as $key => $label)
+                        @foreach (\App\Enums\ItemStatus::options() as $key => $label)
                             <option value="{{ $key }}" @selected(($filters['status'] ?? null) === $key)>{{ $label }}</option>
                         @endforeach
                     </select>
@@ -100,11 +109,14 @@
                                 <span class="badge-soft {{ $item->kondisiBadge() }}">{{ $item->kondisiLabel() }}</span>
                             </div>
                             <div class="fw-bold" style="font-size:.88rem;line-height:1.35">{{ $item->nama }}</div>
-                            <div class="text-muted mt-1" style="font-size:.74rem">
+                            <div class="text-muted mt-1" style="font-size:.75rem">
                                 <i class="bi bi-geo-alt me-1"></i>{{ $item->location?->nama ?? '-' }}
                             </div>
-                            <div class="text-muted mt-1" style="font-size:.74rem">
+                            <div class="text-muted mt-1" style="font-size:.75rem">
                                 <i class="bi bi-tag me-1"></i>{{ $item->category?->nama }}
+                            </div>
+                            <div class="text-muted mt-1" style="font-size:.75rem">
+                                <i class="bi bi-truck me-1"></i>{{ $item->supplier?->nama ?? 'Tanpa supplier' }}
                             </div>
                             <div class="d-flex align-items-center justify-content-between mt-3 pt-2" style="border-top:1px solid #eef3f9">
                                 <span class="badge-soft {{ $item->statusBadge() }}">{{ $item->statusLabel() }}</span>

@@ -2,10 +2,13 @@
 
 namespace App\Http\Controllers\Admin;
 
+use App\Enums\ItemKondisi;
+use App\Enums\ItemStatus;
 use App\Http\Controllers\Controller;
 use App\Models\Category;
 use App\Models\Item;
 use App\Models\Location;
+use App\Models\Supplier;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\Request;
 use Illuminate\View\View;
@@ -15,7 +18,7 @@ class ReportController extends Controller
 {
     public function index(Request $request): View
     {
-        $filters = $request->only(['q', 'category_id', 'location_id', 'kondisi', 'status', 'tahun']);
+        $filters = $request->only(['q', 'category_id', 'location_id', 'supplier_id', 'kondisi', 'status', 'tahun']);
 
         $query = $this->query($filters);
 
@@ -23,7 +26,7 @@ class ReportController extends Controller
 
         $ringkasan = [
             'total' => (clone $query)->count(),
-            'nilai' => (clone $query)->sum('harga'),
+            'nilai' => (int) round((float) (clone $query)->sum('harga')),
             'baik' => (clone $query)->where('kondisi', 'baik')->count(),
             'rusak' => (clone $query)->whereIn('kondisi', ['rusak_ringan', 'rusak_berat'])->count(),
             'maintenance' => (clone $query)->where('status', 'maintenance')->count(),
@@ -40,8 +43,17 @@ class ReportController extends Controller
             ->with('category')
             ->get();
 
+        $perSupplier = (clone $query)
+            ->selectRaw('supplier_id, count(*) as total, sum(harga) as nilai')
+            ->groupBy('supplier_id')
+            ->with('supplier')
+            ->get()
+            ->sortByDesc('nilai')
+            ->values();
+
         $categories = Category::orderBy('nama')->get();
         $locations = Location::orderBy('nama')->get();
+        $suppliers = Supplier::orderBy('nama')->get();
         $tahunList = Item::whereNotNull('tahun_pengadaan')
             ->distinct()
             ->orderByDesc('tahun_pengadaan')
@@ -53,15 +65,17 @@ class ReportController extends Controller
             'ringkasan',
             'perKondisi',
             'perKategori',
+            'perSupplier',
             'categories',
             'locations',
+            'suppliers',
             'tahunList'
         ));
     }
 
     public function export(Request $request): StreamedResponse
     {
-        $filters = $request->only(['q', 'category_id', 'location_id', 'kondisi', 'status', 'tahun']);
+        $filters = $request->only(['q', 'category_id', 'location_id', 'supplier_id', 'kondisi', 'status', 'tahun']);
         $items = $this->query($filters)->orderBy('kode_barang')->get();
 
         $filename = 'laporan-inventaris-tegal-'.now()->format('Ymd-His').'.csv';
@@ -73,17 +87,18 @@ class ReportController extends Controller
             fwrite($handle, "\xEF\xBB\xBF");
 
             fputcsv($handle, [
-                'Kode Barang', 'Nama Barang', 'Kategori', 'Lokasi', 'Merk', 'Model',
+                'Kode Barang', 'Nama Barang', 'Kategori', 'Lokasi', 'Supplier', 'Merk', 'Model',
                 'Serial Number', 'Tahun Pengadaan', 'Tanggal Pengadaan', 'Harga (Rp)',
                 'Kondisi', 'Status', 'Penanggung Jawab',
             ]);
 
             foreach ($items as $item) {
-                fputcsv($handle, [
+                fputcsv($handle, array_map([$this, 'csvCell'], [
                     $item->kode_barang,
                     $item->nama,
                     $item->category?->nama,
                     $item->location?->nama,
+                    $item->supplier?->nama,
                     $item->merk,
                     $item->model,
                     $item->serial_number,
@@ -93,7 +108,7 @@ class ReportController extends Controller
                     $item->kondisiLabel(),
                     $item->statusLabel(),
                     $item->penanggung_jawab,
-                ]);
+                ]));
             }
 
             fclose($handle);
@@ -102,28 +117,48 @@ class ReportController extends Controller
 
     public function print(Request $request): View
     {
-        $filters = $request->only(['q', 'category_id', 'location_id', 'kondisi', 'status', 'tahun']);
+        $filters = $request->only(['q', 'category_id', 'location_id', 'supplier_id', 'kondisi', 'status', 'tahun']);
         $items = $this->query($filters)->orderBy('kode_barang')->get();
 
         $ringkasan = [
             'total' => $items->count(),
-            'nilai' => $items->sum('harga'),
+            'nilai' => (int) round((float) $items->sum('harga')),
         ];
+
+        $perSupplier = $items
+            ->groupBy(fn (Item $item) => $item->supplier?->nama ?? 'Belum ditentukan')
+            ->map(fn ($group) => [
+                'total' => $group->count(),
+                'nilai' => (int) round((float) $group->sum('harga')),
+            ])
+            ->sortByDesc('nilai');
 
         $label = collect([
             'Kategori' => Category::find($request->input('category_id'))?->nama,
             'Lokasi' => Location::find($request->input('location_id'))?->nama,
-            'Kondisi' => $request->filled('kondisi') ? (Item::KONDISI[$request->input('kondisi')] ?? null) : null,
-            'Status' => $request->filled('status') ? (Item::STATUS[$request->input('status')] ?? null) : null,
+            'Supplier' => Supplier::find($request->input('supplier_id'))?->nama,
+            'Kondisi' => $request->filled('kondisi') ? (ItemKondisi::tryFrom((string) $request->input('kondisi'))?->label()) : null,
+            'Status' => $request->filled('status') ? (ItemStatus::tryFrom((string) $request->input('status'))?->label()) : null,
             'Tahun' => $request->input('tahun'),
             'Pencarian' => $request->input('q'),
         ])->filter()->all();
 
-        return view('admin.reports.print', compact('items', 'ringkasan', 'label'));
+        return view('admin.reports.print', compact('items', 'ringkasan', 'perSupplier', 'label'));
     }
 
     private function query(array $filters): Builder
     {
         return Item::with(['category', 'location', 'supplier'])->filter($filters);
+    }
+
+    /**
+     * Cegah CSV formula injection: sel yang diawali =, +, -, atau @ dapat
+     * dieksekusi Excel sebagai rumus. Tambahkan apostrof agar dibaca literal.
+     */
+    private function csvCell(mixed $value): string
+    {
+        $value = (string) $value;
+
+        return preg_match('/^[=+\-@\t\r]/', $value) ? "'".$value : $value;
     }
 }

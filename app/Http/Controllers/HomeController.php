@@ -5,23 +5,23 @@ namespace App\Http\Controllers;
 use App\Models\Category;
 use App\Models\Item;
 use App\Models\ItemMovement;
-use App\Models\Location;
-use App\Models\User;
+use App\Services\InventoryStats;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
-use Illuminate\Support\Facades\DB;
 use Illuminate\View\View;
 
 class HomeController extends Controller
 {
-    public function index(): View
+    public function index(InventoryStats $stats): View
     {
+        $ringkasan = $stats->get();
+
         $stats = [
-            'items' => Item::count(),
-            'categories' => Category::count(),
-            'locations' => Location::count(),
-            'value' => Item::sum('harga'),
-            'baik' => Item::where('kondisi', 'baik')->count(),
+            'items' => $ringkasan['items'],
+            'categories' => $ringkasan['categories'],
+            'locations' => $ringkasan['locations'],
+            'value' => $ringkasan['value'],
+            'baik' => (int) ($ringkasan['kondisi']['baik'] ?? 0),
         ];
 
         $categories = Category::withCount('items')
@@ -55,9 +55,9 @@ class HomeController extends Controller
     public function lookup(Request $request): RedirectResponse
     {
         $request->validate([
-            'kode' => ['required', 'string', 'max:60'],
+            'kode' => ['required', 'string', 'max:255'],
         ], [
-            'kode.required' => 'Masukkan kode barang atau kode QR terlebih dahulu.',
+            'kode.required' => 'Tempel tautan hasil pemindaian QR terlebih dahulu.',
         ]);
 
         $kode = trim($request->input('kode'));
@@ -67,26 +67,15 @@ class HomeController extends Controller
             $kode = $matches[1];
         }
 
-        $item = Item::where('qr_token', $kode)
-            ->orWhere('kode_barang', $kode)
-            ->first();
+        // Pencarian publik hanya menerima token QR. Kode barang berurutan
+        // (PC-0001, PC-0002, ...) tidak boleh dipakai untuk menelusuri seluruh
+        // inventaris tanpa memindai label resmi.
+        $item = Item::where('qr_token', $kode)->first();
 
         if (! $item) {
-            return back()->with('error', 'Barang dengan kode "'.$kode.'" tidak ditemukan. Periksa kembali kode tersebut.');
+            return back()->with('error', 'Data barang tidak ditemukan. Pastikan tautan QR yang ditempel sudah benar.');
         }
 
         return redirect()->route('public.item', $item->qr_token);
-    }
-
-    public function stats(): array
-    {
-        return [
-            'total' => Item::count(),
-            'kondisi' => DB::table('items')
-                ->select('kondisi', DB::raw('count(*) as jumlah'))
-                ->groupBy('kondisi')
-                ->pluck('jumlah', 'kondisi'),
-            'pengguna' => User::count(),
-        ];
     }
 }

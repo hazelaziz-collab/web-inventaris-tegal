@@ -1,26 +1,26 @@
 @extends('layouts.public')
 
-@section('title', 'Web Inventaris Tegal — Inventaris Barang Kantor')
-@section('description', 'Sistem inventaris resmi barang kantor Kota Tegal. Pindai QR code pada unit barang untuk melihat data inventaris secara langsung.')
+@section('title', 'ARTEGA — Asset Resource & Technology of Dikbud Kab Tegal')
+@section('description', 'ARTEGA — Asset Resource & Technology of Dikbud Kab Tegal. Sistem inventaris Dinas Kebudayaan dan Pendidikan Kabupaten Tegal. Pindai QR code pada unit barang untuk melihat data inventaris secara langsung.')
 
 @section('content')
     <section class="pub-hero">
         <div class="container">
             <div class="row align-items-center g-5">
                 <div class="col-lg-6">
-                    <span class="hero-eyebrow"><i class="bi bi-patch-check-fill"></i> Sistem Inventaris Resmi</span>
+                    <span class="hero-eyebrow"><i class="bi bi-patch-check-fill"></i> ARTEGA · Asset Resource & Technology of Dikbud Kab Tegal</span>
                     <h1 class="hero-title mt-3 mb-3">
                         Kelola aset kantor,<br>
                         <span style="background:linear-gradient(90deg,#7dd3fc,#5eead4);-webkit-background-clip:text;background-clip:text;color:transparent">lebih rapi &amp; terverifikasi.</span>
                     </h1>
                     <p class="hero-desc mb-4">
-                        Pendataan terpusat untuk PC, laptop, printer, AC, dan seluruh barang kantor.
+                        Pendataan terpusat aset Dinas Kebudayaan dan Pendidikan Kabupaten Tegal.
                         Setiap unit memiliki QR code resmi — pindai dan data barang langsung tampil.
                     </p>
 
                     <div class="d-flex flex-wrap gap-2 mb-4">
                         <a href="#cek-kode" class="btn btn-brand px-3 py-2">
-                            <i class="bi bi-upc-scan me-1"></i> Cek Kode Barang
+                            <i class="bi bi-upc-scan me-1"></i> Cek Tautan QR
                         </a>
                         @auth
                             <a href="{{ auth()->user()->isAdmin() ? route('admin.dashboard') : route('dashboard') }}" class="btn px-3 py-2" style="background:rgba(255,255,255,.1);border:1px solid rgba(255,255,255,.2);color:#e2e8f0">
@@ -57,7 +57,7 @@
                                 </span>
                                 <div class="flex-grow-1">
                                     <div class="text-white fw-bold" style="font-size:.9rem">{{ $contoh?->nama ?? 'Belum ada data barang' }}</div>
-                                    <div style="font-size:.72rem;color:#9fb6d4">
+                                    <div style="font-size:.75rem;color:#9fb6d4">
                                         {{ $contoh?->kode_barang ?? 'TGL-0000' }}
                                         @if ($contoh?->location) · {{ $contoh->location->nama }} @endif
                                     </div>
@@ -72,13 +72,13 @@
                             <div class="row g-2">
                                 <div class="col-6">
                                     <div class="p-3" style="background:rgba(255,255,255,.05);border:1px solid rgba(255,255,255,.1);border-radius:13px">
-                                        <div style="font-size:.63rem;letter-spacing:.08em;text-transform:uppercase;color:#8fa6c4">Total Barang</div>
+                                        <div style="font-size:.75rem;letter-spacing:.08em;text-transform:uppercase;color:#b4c8e0">Total Barang</div>
                                         <div class="text-white fw-bold" style="font-size:1.25rem">{{ number_format($stats['items'], 0, ',', '.') }}</div>
                                     </div>
                                 </div>
                                 <div class="col-6">
                                     <div class="p-3" style="background:rgba(255,255,255,.05);border:1px solid rgba(255,255,255,.1);border-radius:13px">
-                                        <div style="font-size:.63rem;letter-spacing:.08em;text-transform:uppercase;color:#8fa6c4">Kondisi Baik</div>
+                                        <div style="font-size:.75rem;letter-spacing:.08em;text-transform:uppercase;color:#b4c8e0">Kondisi Baik</div>
                                         <div class="text-white fw-bold" style="font-size:1.25rem">{{ number_format($stats['baik'], 0, ',', '.') }}</div>
                                     </div>
                                 </div>
@@ -86,12 +86,12 @@
 
                             @if ($movements->isNotEmpty())
                                 <div class="mt-3 pt-3" style="border-top:1px solid rgba(255,255,255,.1)">
-                                    <div style="font-size:.64rem;letter-spacing:.08em;text-transform:uppercase;color:#8fa6c4" class="mb-2">Aktivitas terbaru</div>
+                                    <div style="font-size:.75rem;letter-spacing:.08em;text-transform:uppercase;color:#b4c8e0" class="mb-2">Aktivitas terbaru</div>
                                     @foreach ($movements->take(2) as $mv)
                                         <div class="d-flex align-items-start gap-2 mb-2" style="font-size:.75rem;color:#c7d5e8">
                                             <i class="bi {{ $mv->tipeIcon() }} text-info mt-1"></i>
-                                            <span class="flex-grow-1">{{ $mv->tipeLabel() }} — {{ \Illuminate\Support\Str::limit($mv->item?->nama, 34) }}</span>
-                                            <span style="color:#7f97b6;font-size:.68rem">{{ $mv->tanggal?->format('d/m') }}</span>
+                                            <span class="flex-grow-1">{{ $mv->tipeLabel() }} — {{ \Illuminate\Support\Str::limit($mv->namaBarang(), 34) }}</span>
+                                            <span style="color:#7f97b6;font-size:.75rem">{{ $mv->tanggal?->format('d/m') }}</span>
                                         </div>
                                     @endforeach
                                 </div>
@@ -223,7 +223,7 @@
                                 </span>
                                 <div class="min-w-0">
                                     <div class="fw-bold text-truncate" style="font-size:.86rem">{{ $category->nama }}</div>
-                                    <div class="text-muted" style="font-size:.73rem">{{ $category->items_count }} unit</div>
+                                    <div class="text-muted" style="font-size:.75rem">{{ $category->items_count }} unit</div>
                                 </div>
                             </div>
                         </div>
@@ -268,8 +268,8 @@
                                         <i class="bi bi-geo-alt me-1"></i>{{ $item->location?->nama ?? '-' }}
                                     </div>
                                     <div class="d-flex align-items-center justify-content-between mt-3 pt-2" style="border-top:1px solid #eef3f9">
-                                        <span class="text-muted" style="font-size:.72rem">{{ $item->category?->nama }}</span>
-                                        <span style="font-size:.72rem;color:#2563eb;font-weight:700">Lihat data <i class="bi bi-arrow-right"></i></span>
+                                        <span class="text-muted" style="font-size:.75rem">{{ $item->category?->nama }}</span>
+                                        <span style="font-size:.75rem;color:#2563eb;font-weight:700">Lihat data <i class="bi bi-arrow-right"></i></span>
                                     </div>
                                 </div>
                             </a>
@@ -287,10 +287,11 @@
                 <div class="row g-4 align-items-center">
                     <div class="col-lg-6">
                         <span class="badge-soft primary mb-3"><i class="bi bi-upc-scan"></i> Verifikasi Cepat</span>
-                        <h2 class="section-title" style="font-size:1.45rem">Punya kode barang? Periksa di sini.</h2>
+                        <h2 class="section-title" style="font-size:1.45rem">Punya tautan hasil pindai? Periksa di sini.</h2>
                         <p class="text-muted mb-4" style="font-size:.87rem;line-height:1.7">
-                            Masukkan kode barang (contoh: <span class="code-chip">PC-0001</span>) atau tempel tautan hasil pemindaian QR
-                            untuk membuka halaman data resmi barang tersebut.
+                            Tempel tautan halaman yang terbuka setelah memindai QR resmi pada unit barang
+                            (contoh: <span class="code-chip">/p/xxxxxxxx-...</span>) untuk membuka data resminya kembali.
+                            Demi keamanan aset, pencarian dengan kode barang tidak tersedia untuk publik.
                         </p>
 
                         <form method="GET" action="{{ route('public.lookup') }}" class="row g-2">
@@ -298,7 +299,7 @@
                                 <div class="input-group">
                                     <span class="input-group-text"><i class="bi bi-search"></i></span>
                                     <input type="text" name="kode" value="{{ old('kode') }}" class="form-control"
-                                           placeholder="Masukkan kode barang / tempel URL QR..." required>
+                                           placeholder="Tempel tautan hasil pindai QR..." required>
                                 </div>
                             </div>
                             <div class="col-sm-4">
@@ -308,7 +309,7 @@
                             </div>
                         </form>
 
-                        <div class="d-flex align-items-center gap-2 mt-3" style="font-size:.73rem;color:#64748b">
+                        <div class="d-flex align-items-center gap-2 mt-3" style="font-size:.75rem;color:#64748b">
                             <i class="bi bi-shield-check text-success"></i>
                             Data ditampilkan langsung dari database inventaris resmi.
                         </div>

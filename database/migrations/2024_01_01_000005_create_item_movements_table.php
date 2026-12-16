@@ -10,7 +10,11 @@ return new class extends Migration
     {
         Schema::create('item_movements', function (Blueprint $table) {
             $table->id();
-            $table->foreignId('item_id')->constrained('items')->cascadeOnDelete();
+            // Riwayat adalah jejak audit: simpan salinan identitas barang dan
+            // jangan hapus riwayat saat barang dihapus permanen.
+            $table->foreignId('item_id')->nullable()->constrained('items')->nullOnDelete();
+            $table->string('item_nama', 180)->nullable();
+            $table->string('item_kode', 40)->nullable();
             $table->foreignId('user_id')->nullable()->constrained('users')->nullOnDelete();
             $table->enum('tipe', ['masuk', 'keluar', 'pinjam', 'kembali', 'perbaikan', 'pindah']);
             $table->date('tanggal');

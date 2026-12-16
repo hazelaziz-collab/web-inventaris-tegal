@@ -26,6 +26,10 @@
                     <i class="bi bi-pencil-square me-1"></i> Edit Barang
                 </a>
             </div>
+        @else
+            <a href="{{ route('public.item', $item->qr_token) }}" class="btn btn-soft btn-sm">
+                <i class="bi bi-exclamation-triangle me-1"></i> Laporkan Kerusakan
+            </a>
         @endif
     </div>
 
@@ -76,7 +80,7 @@
                         <div class="public-photo-placeholder">
                             <div class="text-center">
                                 <i class="bi {{ $item->categoryIcon() }} d-block mb-2"></i>
-                                <span style="font-size:.73rem;color:#94a3b8">Belum ada foto</span>
+                                <span style="font-size:.75rem;color:#94a3b8">Belum ada foto</span>
                             </div>
                         </div>
                     @endif
@@ -108,7 +112,7 @@
                         {!! \SimpleSoftwareIO\QrCode\Facades\QrCode::size(190)->margin(1)->generate($publicUrl) !!}
                     </div>
                     <div class="code-chip mb-3">{{ $item->kode_barang }}</div>
-                    <p class="text-muted mb-3" style="font-size:.74rem;line-height:1.6">
+                    <p class="text-muted mb-3" style="font-size:.75rem;line-height:1.6">
                         Scan QR ini untuk membuka halaman data barang versi publik.
                     </p>
                     <div class="d-flex gap-2 justify-content-center flex-wrap">
@@ -160,8 +164,8 @@
                         </div>
                         @if ($item->keterangan)
                             <div class="col-12">
-                                <div class="p-3" style="background:#f8fbff;border:1px solid var(--line);border-radius:12px">
-                                    <div class="text-muted mb-1" style="font-size:.72rem;font-weight:700;text-transform:uppercase;letter-spacing:.06em">Keterangan</div>
+                                <div class="p-3 panel-soft">
+                                    <div class="text-muted mb-1" style="font-size:.75rem;font-weight:700;text-transform:uppercase;letter-spacing:.06em">Keterangan</div>
                                     <div style="font-size:.83rem;line-height:1.7">{{ $item->keterangan }}</div>
                                 </div>
                             </div>
@@ -212,20 +216,22 @@
                                             <i class="bi {{ $mv->tipeIcon() }} me-1"></i>{{ $mv->tipeLabel() }}
                                             <span class="badge-soft {{ $mv->tipeBadge() }} ms-1">{{ $mv->tanggal?->format('d/m/Y') }}</span>
                                         </span>
-                                        <span class="text-muted" style="font-size:.72rem">{{ $mv->user?->name ?? 'Sistem' }}</span>
+                                        <span class="text-muted" style="font-size:.75rem">{{ $mv->user?->name ?? 'Sistem' }}</span>
                                     </div>
-                                    @if ($mv->keterangan)
-                                        <div class="text-muted mt-1" style="font-size:.78rem;line-height:1.6">{{ $mv->keterangan }}</div>
+                                    @if ($mv->tipe === 'pinjam' && $mv->peminjam)
+                                        <div class="text-muted mt-1" style="font-size:.78rem">
+                                            <i class="bi bi-person me-1"></i>{{ $mv->peminjam }}
+                                            @if ($mv->jatuh_tempo)
+                                                · jatuh tempo {{ tanggal_id($mv->jatuh_tempo, 'd M Y') }}
+                                            @endif
+                                            @if ($mv->isOverdue($item->status))
+                                                <span class="badge-soft danger ms-1">Terlambat {{ $mv->hariTerlambat() }} hari</span>
+                                            @endif
+                                        </div>
                                     @endif
 
-                                    @if ($isAdmin)
-                                        <form method="POST" action="{{ route('admin.riwayat.destroy', $mv) }}" class="mt-1">
-                                            @csrf
-                                            @method('DELETE')
-                                            <button type="submit" class="btn btn-link p-0 text-danger text-decoration-none" style="font-size:.7rem" data-confirm="Hapus catatan riwayat ini?">
-                                                <i class="bi bi-trash3"></i> Hapus catatan
-                                            </button>
-                                        </form>
+                                    @if ($mv->keterangan)
+                                        <div class="text-muted mt-1" style="font-size:.78rem;line-height:1.6">{{ $mv->keterangan }}</div>
                                     @endif
                                 </div>
                             @endforeach

@@ -52,8 +52,8 @@ class LocationController extends Controller
 
     public function destroy(Location $location): RedirectResponse
     {
-        if ($location->items()->exists()) {
-            return back()->with('error', 'Lokasi "'.$location->nama.'" masih digunakan oleh barang. Pindahkan barang terlebih dahulu.');
+        if ($location->items()->withTrashed()->exists()) {
+            return back()->with('error', 'Lokasi "'.$location->nama.'" masih digunakan oleh barang, termasuk barang di sampah. Pindahkan atau hapus permanen barang terlebih dahulu.');
         }
 
         $location->delete();

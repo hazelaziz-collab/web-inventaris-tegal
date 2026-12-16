@@ -2,8 +2,9 @@
 
 namespace App\Providers;
 
-// use Illuminate\Support\Facades\Gate;
+use App\Models\User;
 use Illuminate\Foundation\Support\Providers\AuthServiceProvider as ServiceProvider;
+use Illuminate\Support\Facades\Gate;
 
 class AuthServiceProvider extends ServiceProvider
 {
@@ -13,7 +14,7 @@ class AuthServiceProvider extends ServiceProvider
      * @var array<class-string, class-string>
      */
     protected $policies = [
-        // 'App\Models\Model' => 'App\Policies\ModelPolicy',
+        //
     ];
 
     /**
@@ -23,6 +24,9 @@ class AuthServiceProvider extends ServiceProvider
     {
         $this->registerPolicies();
 
-        //
+        // Gate eksplisit agar aturan hak akses tidak hanya bergantung pada
+        // middleware role dan mudah diperluas (mis. auditor/pimpinan).
+        Gate::define('manage-inventory', fn (User $user) => $user->is_active && $user->isAdmin());
+        Gate::define('manage-users', fn (User $user) => $user->is_active && $user->isAdmin());
     }
 }

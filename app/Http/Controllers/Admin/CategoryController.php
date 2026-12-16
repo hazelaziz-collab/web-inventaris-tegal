@@ -52,8 +52,8 @@ class CategoryController extends Controller
 
     public function destroy(Category $category): RedirectResponse
     {
-        if ($category->items()->exists()) {
-            return back()->with('error', 'Kategori "'.$category->nama.'" masih memiliki barang. Pindahkan barang terlebih dahulu.');
+        if ($category->items()->withTrashed()->exists()) {
+            return back()->with('error', 'Kategori "'.$category->nama.'" masih memiliki barang, termasuk barang di sampah. Pindahkan atau hapus permanen barang terlebih dahulu.');
         }
 
         $category->delete();

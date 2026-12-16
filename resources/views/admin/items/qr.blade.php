@@ -53,19 +53,13 @@
             <div class="card-soft">
                 <div class="card-body">
                     <div class="label-sheet d-flex justify-content-center">
-                        <div class="label-card" style="width:75mm;border-style:solid;border-color:#cbd5e1">
-                            <div class="label-qr">
-                                {!! \SimpleSoftwareIO\QrCode\Facades\QrCode::size(200)->margin(0)->generate(route('public.item', $item->qr_token)) !!}
-                            </div>
-                            <div class="label-code">{{ $item->kode_barang }}</div>
-                            <div class="label-name">{{ \Illuminate\Support\Str::limit($item->nama, 46) }}</div>
-                            <div class="label-loc">{{ $item->location?->nama }}</div>
-                            <div class="label-footer">Inventaris Kota Tegal</div>
+                        <div style="width:85mm;max-width:100%">
+                            @include('admin.items._label', ['item' => $item, 'qrSize' => 360])
                         </div>
                     </div>
 
-                    <div class="no-print text-center mt-3" style="font-size:.74rem;color:#94a3b8">
-                        Pratinjau label ukuran 75 × 60 mm (skala layar).
+                    <div class="no-print text-center mt-3" style="font-size:.75rem;color:#94a3b8">
+                        Pratinjau label ukuran 85 × 65 mm (skala layar).
                     </div>
                 </div>
             </div>

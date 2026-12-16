@@ -3,6 +3,7 @@
 namespace App\Http\Controllers\Admin;
 
 use App\Http\Controllers\Controller;
+use App\Models\Item;
 use App\Models\Supplier;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -13,17 +14,32 @@ class SupplierController extends Controller
     public function index(Request $request): View
     {
         $suppliers = Supplier::withCount('items')
+            ->withSum('items', 'harga')
             ->when($request->filled('q'), function ($query) use ($request) {
                 $q = $request->input('q');
-                $query->where('nama', 'like', "%{$q}%")
-                    ->orWhere('kontak', 'like', "%{$q}%")
-                    ->orWhere('email', 'like', "%{$q}%");
+                $query->where(function ($query) use ($q) {
+                    $query->where('nama', 'like', "%{$q}%")
+                        ->orWhere('kontak', 'like', "%{$q}%")
+                        ->orWhere('telepon', 'like', "%{$q}%")
+                        ->orWhere('email', 'like', "%{$q}%")
+                        ->orWhere('alamat', 'like', "%{$q}%");
+                });
             })
+            ->when($request->input('status') === 'dipakai', fn ($query) => $query->whereHas('items'))
+            ->when($request->input('status') === 'kosong', fn ($query) => $query->whereDoesntHave('items'))
             ->orderBy('nama')
             ->paginate(10)
             ->withQueryString();
 
-        return view('admin.suppliers.index', compact('suppliers'));
+        // Ringkasan kecil: berapa penyedia aktif dan nilai aset yang tercatat
+        // lewat penyedia, supaya halaman ini tidak sekadar daftar kontak.
+        $ringkasan = [
+            'total' => Supplier::count(),
+            'dipakai' => Supplier::whereHas('items')->count(),
+            'nilai' => (int) round((float) Item::whereNotNull('supplier_id')->sum('harga')),
+        ];
+
+        return view('admin.suppliers.index', compact('suppliers', 'ringkasan'));
     }
 
     public function create(): View
@@ -37,6 +53,26 @@ class SupplierController extends Controller
         Supplier::create($data);
 
         return redirect()->route('admin.supplier.index')->with('success', 'Supplier "'.$data['nama'].'" berhasil ditambahkan.');
+    }
+
+    public function show(Supplier $supplier): View
+    {
+        $supplier->loadCount('items')->loadSum('items', 'harga');
+
+        $items = $supplier->items()
+            ->with(['category', 'location'])
+            ->orderBy('nama')
+            ->paginate(12)
+            ->withQueryString();
+
+        $ringkasan = [
+            'unit' => (int) $supplier->items_count,
+            'nilai' => (int) round((float) ($supplier->items_sum_harga ?? 0)),
+            'kategori' => $supplier->items()->distinct()->count('category_id'),
+            'lokasi' => $supplier->items()->distinct()->count('location_id'),
+        ];
+
+        return view('admin.suppliers.show', compact('supplier', 'items', 'ringkasan'));
     }
 
     public function edit(Supplier $supplier): View
@@ -68,6 +104,10 @@ class SupplierController extends Controller
             'alamat' => ['nullable', 'string', 'max:500'],
         ], [], [
             'nama' => 'nama supplier',
+            'kontak' => 'nama kontak',
+            'telepon' => 'nomor telepon',
+            'email' => 'email',
+            'alamat' => 'alamat',
         ]);
     }
 }

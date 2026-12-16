@@ -7,8 +7,10 @@ echo ============================================================
 echo              WEB INVENTARIS TEGAL - LARAVEL 10
 echo ============================================================
 echo  URL    : http://127.0.0.1:8000
-echo  Admin  : admin@inventaris.test / admin123
-echo  User   : user@inventaris.test  / user123
+echo  Admin  : artega.admin.4821 / admin123
+echo  User   : artega.user.4822  / user123
+echo ============================================================
+echo  Akun demo HANYA untuk lokal. Jangan dipakai di server.
 echo ============================================================
 echo  Tekan CTRL+C untuk menghentikan server.
 echo ============================================================

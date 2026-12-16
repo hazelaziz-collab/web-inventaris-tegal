@@ -77,6 +77,10 @@
                                     <option value="{{ $supplier->id }}" @selected(old('supplier_id', $item->supplier_id ?? '') == $supplier->id)>{{ $supplier->nama }}</option>
                                 @endforeach
                             </select>
+                            <div class="form-text">
+                                Opsional. <a href="{{ route('admin.supplier.index') }}" target="_blank" rel="noopener">Kelola data supplier</a>
+                                atau lihat <a href="{{ route('admin.supplier.index') }}" target="_blank" rel="noopener">rekap per penyedia</a>.
+                            </div>
                             @error('supplier_id')<div class="invalid-feedback">{{ $message }}</div>@enderror
                         </div>
 
@@ -109,7 +113,9 @@
                         <div class="col-md-3">
                             <label class="form-label">Tahun Pengadaan</label>
                             <input type="number" name="tahun_pengadaan" value="{{ old('tahun_pengadaan', $item->tahun_pengadaan ?? '') }}"
-                                   class="form-control" min="1990" max="{{ date('Y') + 1 }}" placeholder="{{ date('Y') }}">
+                                   class="form-control" min="1990" max="{{ date('Y') + 1 }}" placeholder="{{ date('Y') }}"
+                                   readonly aria-readonly="true" tabindex="-1">
+                            <div class="form-text">Otomatis mengikuti tanggal pengadaan.</div>
                         </div>
 
                         <div class="col-md-3">
@@ -132,7 +138,7 @@
                         <div class="col-md-3">
                             <label class="form-label">Kondisi <span class="req">*</span></label>
                             <select name="kondisi" class="form-select" required>
-                                @foreach (\App\Models\Item::KONDISI as $key => $label)
+                                @foreach (\App\Enums\ItemKondisi::options() as $key => $label)
                                     <option value="{{ $key }}" @selected(old('kondisi', $item->kondisi ?? 'baik') === $key)>{{ $label }}</option>
                                 @endforeach
                             </select>
@@ -141,7 +147,7 @@
                         <div class="col-md-3">
                             <label class="form-label">Status <span class="req">*</span></label>
                             <select name="status" class="form-select" required>
-                                @foreach (\App\Models\Item::STATUS as $key => $label)
+                                @foreach (\App\Enums\ItemStatus::options() as $key => $label)
                                     <option value="{{ $key }}" @selected(old('status', $item->status ?? 'aktif') === $key)>{{ $label }}</option>
                                 @endforeach
                             </select>
@@ -172,7 +178,7 @@
                         <div id="fotoPlaceholder" class="public-photo-placeholder {{ $isEdit && $item->photoUrl() ? 'd-none' : '' }}">
                             <div class="text-center">
                                 <i class="bi bi-cloud-arrow-up d-block mb-2"></i>
-                                <span style="font-size:.73rem;color:#94a3b8">Belum ada foto</span>
+                                <span style="font-size:.75rem;color:#94a3b8">Belum ada foto</span>
                             </div>
                         </div>
                     </div>
@@ -235,13 +241,9 @@
         const endpoint = @json(route('admin.barang.kode'));
         const isEdit = @json($isEdit);
 
-        async function generateKode() {
+        async function requestKode() {
             if (!categorySelect?.value) {
                 kodeInput?.focus();
-                return;
-            }
-
-            if (isEdit && kodeInput.value.trim() !== '' && !window.confirm('Ganti kode barang dengan kode baru?')) {
                 return;
             }
 
@@ -256,6 +258,27 @@
             }
         }
 
+        function generateKode() {
+            if (!categorySelect?.value) {
+                kodeInput?.focus();
+                return;
+            }
+
+            if (isEdit && kodeInput.value.trim() !== '') {
+                const konfirmasi = 'Ganti kode barang dengan kode baru?';
+
+                if (typeof window.artegaConfirm === 'function') {
+                    window.artegaConfirm(konfirmasi, requestKode);
+                } else if (window.confirm(konfirmasi)) {
+                    requestKode();
+                }
+
+                return;
+            }
+
+            requestKode();
+        }
+
         btn?.addEventListener('click', generateKode);
         categorySelect?.addEventListener('change', () => {
             if (!isEdit && kodeInput.value.trim() === '') generateKode();
@@ -268,6 +291,19 @@
                 document.getElementById('fotoPlaceholder')?.classList.add('d-none');
             }
         });
+
+        // Tahun pengadaan selalu mengikuti tanggal pengadaan.
+        const tanggalInput = document.querySelector('input[name="tanggal_pengadaan"]');
+        const tahunInput = document.querySelector('input[name="tahun_pengadaan"]');
+
+        function sinkronkanTahun() {
+            if (tanggalInput?.value && tahunInput) {
+                tahunInput.value = tanggalInput.value.slice(0, 4);
+            }
+        }
+
+        tanggalInput?.addEventListener('change', sinkronkanTahun);
+        sinkronkanTahun();
     })();
 </script>
 @endpush

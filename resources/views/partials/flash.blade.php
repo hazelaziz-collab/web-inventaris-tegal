@@ -2,7 +2,7 @@
     <div class="flash-alert success mb-3" data-autohide>
         <i class="bi bi-check2-circle"></i>
         <div class="flex-grow-1">{{ session('success') }}</div>
-        <button type="button" class="btn-close btn-close-sm ms-2" data-bs-dismiss="alert" aria-label="Tutup" style="font-size:.6rem"></button>
+        <button type="button" class="btn-close btn-close-sm ms-2" data-bs-dismiss="alert" aria-label="Tutup" style="font-size:.75rem"></button>
     </div>
 @endif
 
@@ -10,7 +10,7 @@
     <div class="flash-alert danger mb-3" data-autohide>
         <i class="bi bi-exclamation-octagon"></i>
         <div class="flex-grow-1">{{ session('error') }}</div>
-        <button type="button" class="btn-close btn-close-sm ms-2" data-bs-dismiss="alert" aria-label="Tutup" style="font-size:.6rem"></button>
+        <button type="button" class="btn-close btn-close-sm ms-2" data-bs-dismiss="alert" aria-label="Tutup" style="font-size:.75rem"></button>
     </div>
 @endif
 
@@ -18,7 +18,7 @@
     <div class="flash-alert info mb-3" data-autohide>
         <i class="bi bi-info-circle"></i>
         <div class="flex-grow-1">{{ session('info') }}</div>
-        <button type="button" class="btn-close btn-close-sm ms-2" data-bs-dismiss="alert" aria-label="Tutup" style="font-size:.6rem"></button>
+        <button type="button" class="btn-close btn-close-sm ms-2" data-bs-dismiss="alert" aria-label="Tutup" style="font-size:.75rem"></button>
     </div>
 @endif
 
@@ -33,6 +33,6 @@
                 @endforeach
             </ul>
         </div>
-        <button type="button" class="btn-close btn-close-sm ms-2" data-bs-dismiss="alert" aria-label="Tutup" style="font-size:.6rem"></button>
+        <button type="button" class="btn-close btn-close-sm ms-2" data-bs-dismiss="alert" aria-label="Tutup" style="font-size:.75rem"></button>
     </div>
 @endif

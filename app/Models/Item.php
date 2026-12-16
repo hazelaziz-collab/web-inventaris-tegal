@@ -2,6 +2,8 @@
 
 namespace App\Models;
 
+use App\Enums\ItemKondisi;
+use App\Enums\ItemStatus;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
@@ -15,18 +17,8 @@ class Item extends Model
 {
     use HasFactory, SoftDeletes;
 
-    public const KONDISI = [
-        'baik' => 'Baik',
-        'rusak_ringan' => 'Rusak Ringan',
-        'rusak_berat' => 'Rusak Berat',
-    ];
-
-    public const STATUS = [
-        'aktif' => 'Aktif Digunakan',
-        'dipinjam' => 'Dipinjam',
-        'maintenance' => 'Dalam Perbaikan',
-        'tidak_aktif' => 'Tidak Aktif',
-    ];
+    /** Masa simpan barang di sampah sebelum dihapus permanen (hari). */
+    public const TRASH_RETENTION_DAYS = 7;
 
     protected $fillable = [
         'kode_barang',
@@ -58,6 +50,14 @@ class Item extends Model
 
     protected static function booted(): void
     {
+        static::saving(function (self $item) {
+            // Tahun pengadaan selalu diturunkan dari tanggal agar tidak pernah
+            // berbeda dengan tanggal yang tercatat.
+            if ($item->tanggal_pengadaan) {
+                $item->tahun_pengadaan = (int) $item->tanggal_pengadaan->format('Y');
+            }
+        });
+
         static::creating(function (self $item) {
             if (empty($item->qr_token)) {
                 $item->qr_token = (string) Str::uuid();
@@ -74,14 +74,24 @@ class Item extends Model
         $category = Category::find($categoryId);
         $prefix = strtoupper($category?->kode ?: 'BRG').'-';
 
-        $last = static::withTrashed()
+        // Ambil nomor urut terbesar dari kode yang benar-benar numerik. Kode
+        // manual non-numerik (mis. PC-ABC) tidak boleh membuat urutan kembali
+        // ke 0001 dan menabrak kode yang sudah ada.
+        $codes = static::withTrashed()
             ->where('kode_barang', 'like', $prefix.'%')
-            ->orderByDesc('kode_barang')
-            ->value('kode_barang');
+            ->pluck('kode_barang');
 
-        $next = $last ? ((int) Str::after($last, $prefix)) + 1 : 1;
+        $max = 0;
 
-        return $prefix.str_pad((string) $next, 4, '0', STR_PAD_LEFT);
+        foreach ($codes as $code) {
+            $suffix = substr((string) $code, strlen($prefix));
+
+            if ($suffix !== '' && ctype_digit($suffix)) {
+                $max = max($max, (int) $suffix);
+            }
+        }
+
+        return $prefix.str_pad((string) ($max + 1), 4, '0', STR_PAD_LEFT);
     }
 
     public function category(): BelongsTo
@@ -129,6 +139,7 @@ class Item extends Model
             })
             ->when($filters['category_id'] ?? null, fn (Builder $q, $v) => $q->where('category_id', $v))
             ->when($filters['location_id'] ?? null, fn (Builder $q, $v) => $q->where('location_id', $v))
+            ->when($filters['supplier_id'] ?? null, fn (Builder $q, $v) => $q->where('supplier_id', $v))
             ->when($filters['kondisi'] ?? null, fn (Builder $q, $v) => $q->where('kondisi', $v))
             ->when($filters['status'] ?? null, fn (Builder $q, $v) => $q->where('status', $v))
             ->when($filters['tahun'] ?? null, fn (Builder $q, $v) => $q->where('tahun_pengadaan', $v));
@@ -154,39 +165,94 @@ class Item extends Model
         return $this->foto ? Storage::disk('public')->url($this->foto) : null;
     }
 
+    /**
+     * Hapus permanen barang di sampah yang sudah melewati masa simpan.
+     */
+    public static function purgeTrashOlderThan(int $days = self::TRASH_RETENTION_DAYS): int
+    {
+        $items = static::onlyTrashed()
+            ->where('deleted_at', '<=', now()->subDays($days))
+            ->get();
+
+        foreach ($items as $item) {
+            if ($item->foto) {
+                Storage::disk('public')->delete($item->foto);
+            }
+
+            $item->forceDelete();
+        }
+
+        return $items->count();
+    }
+
     public function kondisiLabel(): string
     {
-        return self::KONDISI[$this->kondisi] ?? ucfirst($this->kondisi);
+        return $this->kondisiEnum()?->label() ?? ucfirst((string) $this->kondisi);
     }
 
     public function kondisiBadge(): string
     {
-        return match ($this->kondisi) {
-            'baik' => 'success',
-            'rusak_ringan' => 'warning',
-            'rusak_berat' => 'danger',
-            default => 'secondary',
-        };
+        return $this->kondisiEnum()?->badge() ?? 'secondary';
+    }
+
+    public function kondisiEnum(): ?ItemKondisi
+    {
+        return ItemKondisi::tryFrom((string) $this->kondisi);
     }
 
     public function statusLabel(): string
     {
-        return self::STATUS[$this->status] ?? ucfirst($this->status);
+        return $this->statusEnum()?->label() ?? ucfirst((string) $this->status);
+    }
+
+    /**
+     * Label pendek untuk tabel agar lencana status tidak terpecah dua baris.
+     * Label lengkap tetap tersedia lewat statusLabel() pada atribut title.
+     */
+    public function statusShortLabel(): string
+    {
+        return match ((string) $this->status) {
+            'aktif' => 'Aktif',
+            'dipinjam' => 'Dipinjam',
+            'maintenance' => 'Perbaikan',
+            'tidak_aktif' => 'Tidak Aktif',
+            default => $this->statusLabel(),
+        };
     }
 
     public function statusBadge(): string
     {
-        return match ($this->status) {
-            'aktif' => 'primary',
-            'dipinjam' => 'info',
-            'maintenance' => 'warning',
-            'tidak_aktif' => 'secondary',
-            default => 'secondary',
-        };
+        return $this->statusEnum()?->badge() ?? 'secondary';
+    }
+
+    public function statusEnum(): ?ItemStatus
+    {
+        return ItemStatus::tryFrom((string) $this->status);
     }
 
     public function categoryIcon(): string
     {
         return $this->category?->icon() ?: 'bi-box-seam';
+    }
+
+    /**
+     * Nama penanggung jawab disamarkan pada halaman publik agar data pribadi
+     * tidak terekspos ke siapa pun yang memindai QR.
+     */
+    public function maskedPenanggungJawab(): ?string
+    {
+        $nama = trim((string) $this->penanggung_jawab);
+
+        if ($nama === '') {
+            return null;
+        }
+
+        return collect(preg_split('/\s+/', $nama) ?: [])
+            ->map(function (string $word) {
+                $first = mb_substr($word, 0, 1);
+
+                return $first.str_repeat('•', max(2, mb_strlen($word) - 1));
+            })
+            ->implode(' ');
     }
 }

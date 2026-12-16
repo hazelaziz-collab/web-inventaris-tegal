@@ -28,7 +28,7 @@
                         <button type="button" id="btnStopScan" class="btn btn-ghost d-none">
                             <i class="bi bi-stop-circle me-1"></i> Hentikan
                         </button>
-                        <span class="ms-auto align-self-center text-muted" style="font-size:.72rem">
+                        <span class="ms-auto align-self-center text-muted" style="font-size:.75rem">
                             <i class="bi bi-info-circle me-1"></i> Kamera membutuhkan akses HTTPS atau localhost.
                         </span>
                     </div>
@@ -87,7 +87,7 @@
                     <div class="progress progress-thin mt-3">
                         <div class="progress-bar" style="width: {{ $ringkasan['total'] > 0 ? round(($ringkasan['terverifikasi'] / $ringkasan['total']) * 100) : 0 }}%; background:linear-gradient(90deg,#14b8a6,#0ea5e9)"></div>
                     </div>
-                    <div class="text-muted mt-2" style="font-size:.7rem">Setiap barang memiliki satu QR unik yang tercetak pada label.</div>
+                    <div class="text-muted mt-2" style="font-size:.75rem">Setiap barang memiliki satu QR unik yang tercetak pada label.</div>
 
                     <a href="{{ route('admin.barang.label') }}" class="btn btn-soft btn-sm w-100 mt-3">
                         <i class="bi bi-printer me-1"></i> Cetak Label QR
@@ -107,7 +107,7 @@
 @endsection
 
 @push('scripts')
-<script src="https://unpkg.com/html5-qrcode@2.3.8/html5-qrcode.min.js"></script>
+<script src="{{ asset('vendor/html5-qrcode/html5-qrcode.min.js') }}"></script>
 <script>
     (function () {
         const startBtn = document.getElementById('btnStartScan');

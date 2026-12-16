@@ -25,7 +25,7 @@ class EnsureRole
             $request->session()->regenerateToken();
 
             return redirect()->route('login')
-                ->withErrors(['email' => 'Akun Anda sedang dinonaktifkan. Hubungi administrator.']);
+                ->withErrors(['username' => 'Akun Anda sedang dinonaktifkan. Hubungi administrator.']);
         }
 
         if (! in_array($user->role, $roles, true)) {
